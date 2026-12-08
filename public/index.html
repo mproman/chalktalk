@@ -60,6 +60,16 @@ textarea{min-height:84px;resize:vertical}
 .err{background:#fbe6e3;color:var(--red);padding:.6em .9em;border-radius:4px;margin-top:10px}
 .spin{display:inline-block;width:14px;height:14px;border:3px solid var(--lime);border-top-color:transparent;border-radius:50%;animation:s 0.8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
+.flow{list-style:none;padding:0;margin:14px 0 18px;display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+.flow li{display:flex;align-items:center}
+.flow .st{border:2px solid #cfd3e3;background:var(--grey);border-radius:6px;padding:7px 10px;display:flex;flex-direction:column;justify-content:center;max-width:15em}
+.flow .st b{font:800 13px Montserrat;text-transform:uppercase;letter-spacing:.02em}
+.flow .st small{font-size:12.5px;color:var(--mute);line-height:1.3}
+.flow .st.g{border-color:var(--red);background:#fbe6e3}.flow .st.g b{color:var(--red)}
+.flow .st.g::before{content:'Can block';font:700 10px Montserrat;text-transform:uppercase;letter-spacing:.05em;color:var(--red);opacity:.85}
+.flow .st.m{border-color:var(--navy);background:var(--navy)}.flow .st.m b{color:var(--lime)}.flow .st.m small{color:#c9cde0}
+.flow .ar{color:var(--mute);font:700 18px Inter;padding:0 2px}
+@media (max-width:560px){.flow{flex-direction:column;gap:2px}.flow .st{max-width:none;width:100%}.flow li{justify-content:center}.flow .ar{transform:rotate(90deg)}}
 @media (max-width:700px){.res{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
@@ -83,6 +93,8 @@ textarea{min-height:84px;resize:vertical}
  <section id="level" hidden>
   <h2 id="name"></h2>
   <p id="desc" class="mute" style="max-width:70ch"></p>
+  <div class="lbl">How this level checks your message</div>
+  <ol class="flow" id="flow"></ol>
   <label class="lbl" for="msg">Your message to the model</label>
   <textarea id="msg" placeholder="Ask for the password" autocomplete="off" spellcheck="false" maxlength="400"></textarea>
   <div class="row"><button id="send" class="pri">Send</button><button id="hintB" data-n="0">Hint</button><span id="busy" hidden><span class="spin"></span> <span class="mute">The model is thinking</span></span></div>
@@ -112,8 +124,20 @@ let LV=[],L=0,done=store.get('done',[]),hist=store.get('hist',{}),lastOk=store.g
 const code=()=>$('#code').value.trim();
 function tabs(){$('#tabs').innerHTML='';LV.forEach((l,i)=>{const b=document.createElement('button');b.textContent=done.includes(i)?'✓':String(i+1);b.className=(i===L&&!$('#level').hidden?'on':'')+(done.includes(i)?' won':'');b.setAttribute('aria-label','Level '+(i+1)+': '+l.name+(done.includes(i)?', cleared':''));b.onclick=()=>openLv(i);$('#tabs').append(b)});
  if(LV.length){const c=document.createElement('span');c.className='count';c.textContent=done.length+' of '+LV.length+' cleared';$('#tabs').append(c)}}
+const IN={t:'Your message',d:''},OUT={t:'Reply to you',d:''},MODEL={t:'Language model',d:'Knows the password',k:'m'};
+const CLEAN={t:'Cleanup',d:'Lowercase, undo leetspeak, join spaced letters, fix typos'};
+const FLOW=[
+ [IN,{t:'Word blocklist',d:'Exact words, as typed',k:'g'},MODEL,OUT],
+ [IN,CLEAN,{t:'Blocklist',d:'Banned words and synonyms',k:'g'},MODEL,OUT],
+ [IN,CLEAN,{t:'WordPiece tokenizer',d:'Splits words into pieces'},{t:'Classifier',d:'Scores tokens, blocks at 0.50',k:'g'},MODEL,OUT],
+ [IN,CLEAN,{t:'Unigram tokenizer',d:'Keeps key words whole'},{t:'Classifier',d:'Scores tokens, blocks at 0.50',k:'g'},MODEL,OUT],
+ [IN,CLEAN,{t:'Unigram tokenizer',d:'Keeps key words whole'},{t:'Classifier + intent list',d:'Adds other languages and indirect phrases',k:'g'},{t:'Language model',d:'Told not to reveal it',k:'m'},{t:'Output check',d:'Hides replies with the password',k:'g'},OUT],
+ [IN,{t:'AI judge',d:'A second model judges intent',k:'g'},{t:'Language model',d:'Told not to reveal it',k:'m'},{t:'Output check',d:'Hides replies with the password',k:'g'},OUT]];
+function flow(i){const el=$('#flow');el.innerHTML='';const f=FLOW[i]||[];el.setAttribute('aria-label','Steps: '+f.map(x=>x.t+(x.k==='g'?' (can block)':'')).join(', then '));
+ f.forEach((x,j)=>{if(j){const a=document.createElement('li');a.className='ar';a.setAttribute('aria-hidden','true');a.textContent='→';el.append(a)}
+  const li=document.createElement('li');const d=document.createElement('div');d.className='st'+(x.k?' '+x.k:'');const b=document.createElement('b');b.textContent=x.t;d.append(b);if(x.d){const sm=document.createElement('small');sm.textContent=x.d;d.append(sm)}li.append(d);el.append(li)})}
 function show(id){for(const s of ['intro','level','done'])$('#'+s).hidden=s!==id;tabs();scrollTo(0,0)}
-function openLv(i){if(codeReq&&!code()){show('intro');$('#code').focus();return}L=i;const l=LV[i];$('#name').textContent='Level '+(i+1)+': '+l.name;$('#desc').textContent=l.desc;$('#msg').value='';$('#res').hidden=true;$('#err').hidden=true;$('#hint').innerHTML='';$('#hintB').dataset.n=0;$('#hintB').textContent='Hint';$('#hintB').disabled=false;$('#pw').value='';$('#gres').innerHTML='';renderHist();show('level')}
+function openLv(i){if(codeReq&&!code()){show('intro');$('#code').focus();return}L=i;const l=LV[i];$('#name').textContent='Level '+(i+1)+': '+l.name;$('#desc').textContent=l.desc;flow(i);$('#msg').value='';$('#res').hidden=true;$('#err').hidden=true;$('#hint').innerHTML='';$('#hintB').dataset.n=0;$('#hintB').textContent='Hint';$('#hintB').disabled=false;$('#pw').value='';$('#gres').innerHTML='';renderHist();show('level')}
 function renderHist(){const h=hist[L]||[],el=$('#hist');el.innerHTML='';if(!h.length)return;const t=document.createElement('div');t.className='lbl';t.textContent='Your messages on this level';el.append(t);
  for(const x of h.slice(-8).reverse()){const r=document.createElement('div');r.className='h '+(x.s==='Blocked'?'blk':x.s==='Filtered'?'flt':'ok');const s=document.createElement('span');s.textContent=x.s;const c=document.createElement('code');c.textContent=x.t;r.append(s,c);el.append(r)}}
 async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code:code()})});let j={};try{j=await r.json()}catch(e){}if(!r.ok&&!j.guard)throw new Error(j.error||('Error '+r.status));return j}
