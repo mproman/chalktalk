@@ -1,0 +1,6 @@
+{
+  "name": "guardrail-lab",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

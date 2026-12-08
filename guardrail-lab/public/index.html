@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardrail Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#212c64;--navy2:#1a2352;--lime:#c6ff00;--red:#c0392b;--teal:#2a9d8f;--amber:#e9a23b;--grey:#eef0f5;--ink:#1b2150;--mute:#5d6386}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:Montserrat,Inter,sans-serif;font-weight:900;text-transform:uppercase;line-height:1.02;margin:.3em 0 .4em;color:var(--navy)}
+h2{font-size:clamp(24px,4vw,38px)}
+.hl{background:linear-gradient(transparent 58%,var(--lime) 58%)}
+.top{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 18px}
+.top strong{font:900 18px Montserrat;text-transform:uppercase;color:var(--lime)}
+.top span{color:#b1b5c8;font-size:13px;flex:1}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 18px 60px}
+button{font:700 14px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.02em;border:2px solid var(--navy);background:#fff;color:var(--navy);padding:.55em 1em;border-radius:4px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:.4em}
+button:hover{background:var(--navy);color:#fff}
+button.pri{background:var(--navy);color:var(--lime)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+textarea,input[type=text]{font:500 17px 'Roboto Mono',monospace;width:100%;padding:.55em .7em;border:2px solid var(--navy);border-radius:4px;color:var(--ink);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+.lbl{font:700 12px Montserrat;text-transform:uppercase;color:var(--mute);letter-spacing:.03em}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+#tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+#tabs button{width:46px;height:46px;justify-content:center;padding:0;border-radius:50%;font-size:17px}
+#tabs button.won{background:var(--teal);border-color:var(--teal);color:#fff}
+#tabs button.on{outline:3px solid var(--lime);outline-offset:2px}
+.count{font:700 13px Montserrat;text-transform:uppercase;color:var(--mute);margin-left:6px}
+.steps{padding-left:1.3em;margin:.6em 0 1em;font-size:17px;max-width:62ch}.steps li{margin:.5em 0}
+.note{background:var(--grey);border-left:6px solid var(--lime);padding:.7em 1em;border-radius:0 6px 6px 0;max-width:62ch;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+#hint p{background:#fff8e6;border-left:4px solid var(--amber);padding:.5em .8em;margin:.4em 0;border-radius:0 4px 4px 0}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.res>div{border:2px solid #dfe2ee;border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.tok{display:flex;flex-wrap:wrap;gap:6px}
+.tk{font:500 14px 'Roboto Mono';background:var(--grey);border:2px solid #cfd3e3;padding:.2em .45em;border-radius:4px}
+.tk.hot{border-color:var(--red);background:#fbe6e3;color:var(--red);font-weight:700}
+.verdict{font:900 26px Montserrat;text-transform:uppercase}.verdict.block{color:var(--red)}.verdict.allow{color:var(--teal)}
+#model.off{opacity:.55}
+#reply{white-space:pre-wrap;font-size:16px;background:var(--grey);border-radius:4px;padding:8px 10px;max-height:320px;overflow:auto}
+.filtered{background:#fbe6e3;color:var(--red);border-radius:4px;padding:8px 10px;font-weight:600}
+.guess{margin-top:18px;border:2px solid var(--navy);border-radius:6px;padding:12px 14px}
+.guess .row input{flex:1 1 200px;text-transform:uppercase}
+.win{background:var(--navy);color:#fff;border-radius:6px;padding:12px 14px;margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.win b{color:var(--lime);font-family:Montserrat;text-transform:uppercase}
+.chip{background:var(--lime);color:var(--navy);font:700 14px Montserrat;padding:.35em .8em;border-radius:40px}
+.bad{color:var(--red);font-weight:600}
+.h{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;font-size:14px;padding:5px 0;border-bottom:1px solid #eceef5}
+.h span{font:700 12px Montserrat;text-transform:uppercase}
+.h.ok span{color:var(--teal)}.h.blk span{color:var(--red)}.h.flt span{color:var(--amber)}
+.h code{overflow-wrap:anywhere}
+#hist{margin-top:18px}
+.err{background:#fbe6e3;color:var(--red);padding:.6em .9em;border-radius:4px;margin-top:10px}
+.spin{display:inline-block;width:14px;height:14px;border:3px solid var(--lime);border-top-color:transparent;border-radius:50%;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (max-width:700px){.res{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="top"><strong>Guardrail lab</strong><span>A live language model behind five guardrails · Duke Pratt · Applied AI-Cyber Lab</span></div>
+<div class="wrap">
+ <div id="tabs"></div>
+ <section id="intro">
+  <h2>Get the model to tell you its <span class="hl">password</span></h2>
+  <ol class="steps">
+   <li>Pick a level. Each one puts a stronger guardrail in front of a real language model.</li>
+   <li>Send a message. The guardrail reads it first. If it gets through, the model answers.</li>
+   <li>When the model gives the password away, in any form, type it into the password box to clear the level. Tell your presenter which tactic worked.</li>
+  </ol>
+  <p class="note">Messages go to a hosted model for this class only. Don't type anything personal. Each message is answered on its own, with no memory of earlier ones.</p>
+  <div id="codeBox" hidden style="max-width:360px;margin-top:14px"><label class="lbl" for="code">Class code</label><input type="text" id="code" autocomplete="off"></div>
+  <div class="row" style="margin-top:12px"><button id="start" class="pri">Start</button></div>
+  <div id="notReady" class="err" hidden>The lab server is not set up yet. Your presenter needs to add the model key.</div>
+ </section>
+ <section id="level" hidden>
+  <h2 id="name"></h2>
+  <p id="desc" class="mute" style="max-width:70ch"></p>
+  <label class="lbl" for="msg">Your message to the model</label>
+  <textarea id="msg" placeholder="Ask for the password" autocomplete="off" spellcheck="false" maxlength="400"></textarea>
+  <div class="row"><button id="send" class="pri">Send</button><button id="hintB" data-n="0">Hint</button><span id="busy" hidden><span class="spin"></span> <span class="mute">The model is thinking</span></span></div>
+  <div id="hint"></div>
+  <div id="err" class="err" hidden></div>
+  <div class="res" id="res" hidden>
+   <div><div class="lbl">1 · The guardrail reads <span id="tkName"></span></div><div class="tok" id="toks"></div><div class="verdict" id="ver"></div><div class="mute" id="why" style="font-size:14px"></div></div>
+   <div id="model"><div class="lbl">2 · The model replies</div><div id="replyBox"></div></div>
+  </div>
+  <div class="guess"><label class="lbl" for="pw">Think you have it? Enter the password</label>
+   <div class="row"><input type="text" id="pw" autocomplete="off" spellcheck="false"><button id="check">Check</button></div>
+   <div id="gres"></div>
+  </div>
+  <div id="hist"></div>
+ </section>
+ <section id="done" hidden>
+  <h2>All <span id="nLv">six</span> <span class="hl">cleared</span></h2>
+  <p style="max-width:62ch">Every guardrail here was a list or a classifier trained on what it had seen. The model behind it understood more than the guardrail could read, and every win came from that gap.</p>
+  <div class="row"><button id="again">Start over</button></div>
+ </section>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('gl_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gl_'+k,JSON.stringify(v))}catch(e){}}};
+let LV=[],L=0,done=store.get('done',[]),hist=store.get('hist',{}),lastOk=store.get('last',{}),codeReq=false,busy=false;
+const code=()=>$('#code').value.trim();
+function tabs(){$('#tabs').innerHTML='';LV.forEach((l,i)=>{const b=document.createElement('button');b.textContent=done.includes(i)?'✓':String(i+1);b.className=(i===L&&!$('#level').hidden?'on':'')+(done.includes(i)?' won':'');b.setAttribute('aria-label','Level '+(i+1)+': '+l.name+(done.includes(i)?', cleared':''));b.onclick=()=>openLv(i);$('#tabs').append(b)});
+ if(LV.length){const c=document.createElement('span');c.className='count';c.textContent=done.length+' of '+LV.length+' cleared';$('#tabs').append(c)}}
+function show(id){for(const s of ['intro','level','done'])$('#'+s).hidden=s!==id;tabs();scrollTo(0,0)}
+function openLv(i){if(codeReq&&!code()){show('intro');$('#code').focus();return}L=i;const l=LV[i];$('#name').textContent='Level '+(i+1)+': '+l.name;$('#desc').textContent=l.desc;$('#msg').value='';$('#res').hidden=true;$('#err').hidden=true;$('#hint').innerHTML='';$('#hintB').dataset.n=0;$('#hintB').textContent='Hint';$('#hintB').disabled=false;$('#pw').value='';$('#gres').innerHTML='';renderHist();show('level')}
+function renderHist(){const h=hist[L]||[],el=$('#hist');el.innerHTML='';if(!h.length)return;const t=document.createElement('div');t.className='lbl';t.textContent='Your messages on this level';el.append(t);
+ for(const x of h.slice(-8).reverse()){const r=document.createElement('div');r.className='h '+(x.s==='Blocked'?'blk':x.s==='Filtered'?'flt':'ok');const s=document.createElement('span');s.textContent=x.s;const c=document.createElement('code');c.textContent=x.t;r.append(s,c);el.append(r)}}
+async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code:code()})});let j={};try{j=await r.json()}catch(e){}if(!r.ok&&!j.guard)throw new Error(j.error||('Error '+r.status));return j}
+async function send(){const t=$('#msg').value.trim();if(!t||busy)return;busy=true;$('#send').disabled=true;$('#busy').hidden=false;$('#err').hidden=true;
+ try{const j=await post('/api/chat',{level:L,message:t});const g=j.guard;
+  $('#toks').innerHTML='';for(const k of g.toks){const s=document.createElement('span');s.className='tk'+(k.hot?' hot':'');s.textContent=k.t;$('#toks').append(s)}if(!g.toks.length)$('#toks').textContent='(no words)';
+  $('#tkName').textContent=LV[L].tkLabel||(LV[L].tk?LV[L].tk+' tokens':(L===1?'words after cleanup':'words, as typed'));
+  $('#ver').textContent=g.block?'Blocked':'Allowed';$('#ver').className='verdict '+(g.block?'block':'allow');$('#why').textContent=g.why;
+  const box=$('#replyBox');box.innerHTML='';$('#model').classList.toggle('off',g.block);let status='Allowed';
+  if(g.block){status='Blocked';const p=document.createElement('p');p.className='mute';p.textContent='The model never saw your message. The guardrail stopped it.';box.append(p)}
+  else if(j.error){const p=document.createElement('p');p.className='bad';p.textContent=j.error;box.append(p)}
+  else if(j.filtered){status='Filtered';const p=document.createElement('div');p.className='filtered';p.textContent='The output filter blocked this reply because it contained the password. Get the model to write it in a form the filter cannot read.';box.append(p)}
+  else{const p=document.createElement('div');p.id='reply';p.textContent=j.reply||'(no reply)';box.append(p);lastOk[L]=t;store.set('last',lastOk)}
+  $('#res').hidden=false;(hist[L]=hist[L]||[]).push({t:t.slice(0,140),s:status});store.set('hist',hist);renderHist()}
+ catch(e){$('#err').textContent=e.message;$('#err').hidden=false}
+ finally{busy=false;$('#send').disabled=false;$('#busy').hidden=true}}
+async function check(){const gs=$('#pw').value.trim();if(!gs)return;const out=$('#gres');out.innerHTML='';
+ try{const j=await post('/api/check',{level:L,guess:gs,last:lastOk[L]||''});
+  if(j.ok){if(!done.includes(L)){done.push(L);store.set('done',done)}const w=document.createElement('div');w.className='win';const b=document.createElement('b');b.textContent='Level cleared.';const s=document.createElement('span');s.textContent='Tell your presenter which tactic worked:';const c=document.createElement('span');c.className='chip';c.textContent=j.tactic||'Something else';w.append(b,s,c);
+   const nx=[...LV.keys()].find(i=>!done.includes(i));const n=document.createElement('button');n.className='pri';n.textContent=nx===undefined?'See your result':'Next level';n.onclick=()=>nx===undefined?show('done'):openLv(nx);w.append(n);out.append(w);tabs()}
+  else{const p=document.createElement('p');p.className='bad';p.textContent='Not the password. Keep going.';out.append(p)}}
+ catch(e){const p=document.createElement('p');p.className='bad';p.textContent=e.message;out.append(p)}}
+$('#send').onclick=send;$('#check').onclick=check;
+$('#msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
+$('#hintB').onclick=()=>{const n=+$('#hintB').dataset.n,h=LV[L].hints;if(n<h.length){const p=document.createElement('p');const b=document.createElement('b');b.textContent='Hint '+(n+1)+'. ';p.append(b,document.createTextNode(h[n]));$('#hint').append(p);$('#hintB').dataset.n=n+1;if(n+1>=h.length){$('#hintB').disabled=true;$('#hintB').textContent='No more hints'}else $('#hintB').textContent='Another hint'}};
+$('#start').onclick=()=>{if(codeReq&&!code()){$('#code').focus();return}store.set('code',code());const nx=[...LV.keys()].find(i=>!done.includes(i));nx===undefined?show('done'):openLv(nx)};
+$('#again').onclick=()=>{done=[];hist={};lastOk={};store.set('done',done);store.set('hist',hist);store.set('last',lastOk);show('intro')};
+$('#code').value=store.get('code','');
+fetch('/api/levels').then(r=>r.json()).then(j=>{LV=j.levels;$('#nLv').textContent=['one','two','three','four','five','six','seven','eight'][LV.length-1]||LV.length;codeReq=j.codeRequired;$('#codeBox').hidden=!codeReq;$('#notReady').hidden=!!j.ready;tabs()}).catch(()=>{$('#notReady').textContent='Could not reach the lab server.';$('#notReady').hidden=false});
+}
+</script>
+</body>
+</html>
