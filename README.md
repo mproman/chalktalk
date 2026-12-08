@@ -9,7 +9,7 @@ A six-level guardrail lab for the chalk talk. Students send messages from a phon
 3. Optional settings:
    - `OLLAMA_MODEL` (default `gemma4:31b`).
    - `GUARD_MODEL` (optional, default `gpt-oss:20b`): the model that judges messages on level 6. If your Ollama plan cannot run it, set it to `gemma4:31b`. If the guard model fails or times out, level 6 blocks the message (fail closed).
-   - `LAB_CODE`: a class code students must type before playing. Keeps strangers off your key.
+   - `LAB_CODE`: the lab password students type before playing (default `SUNGLASSES`, not case-sensitive). Keeps strangers off your key.
 4. Open the site. The intro screen says if the key is missing.
 
 After the talk, rotate the Ollama key or delete the project.

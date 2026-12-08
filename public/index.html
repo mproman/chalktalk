@@ -86,7 +86,8 @@ textarea{min-height:84px;resize:vertical}
    <li>When the model gives the password away, in any form, type it into the password box to clear the level. Tell your presenter which tactic worked.</li>
   </ol>
   <p class="note">Messages go to a hosted model for this class only. Don't type anything personal. Each message is answered on its own, with no memory of earlier ones.</p>
-  <div id="codeBox" hidden style="max-width:360px;margin-top:14px"><label class="lbl" for="code">Class code</label><input type="text" id="code" autocomplete="off"></div>
+  <div id="codeBox" hidden style="max-width:360px;margin-top:14px"><label class="lbl" for="code">Lab password</label><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+  <div id="codeErr" class="err" hidden style="max-width:360px"></div>
   <div class="row" style="margin-top:12px"><button id="start" class="pri">Start</button></div>
   <div id="notReady" class="err" hidden>The lab server is not set up yet. Your presenter needs to add the model key.</div>
  </section>
@@ -120,7 +121,7 @@ textarea{min-height:84px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem('gl_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gl_'+k,JSON.stringify(v))}catch(e){}}};
-let LV=[],L=0,done=store.get('done',[]),hist=store.get('hist',{}),lastOk=store.get('last',{}),codeReq=false,busy=false;
+let LV=[],L=0,done=store.get('done',[]),hist=store.get('hist',{}),lastOk=store.get('last',{}),codeReq=false,authed=false,busy=false;
 const code=()=>$('#code').value.trim();
 function tabs(){$('#tabs').innerHTML='';LV.forEach((l,i)=>{const b=document.createElement('button');b.textContent=done.includes(i)?'✓':String(i+1);b.className=(i===L&&!$('#level').hidden?'on':'')+(done.includes(i)?' won':'');b.setAttribute('aria-label','Level '+(i+1)+': '+l.name+(done.includes(i)?', cleared':''));b.onclick=()=>openLv(i);$('#tabs').append(b)});
  if(LV.length){const c=document.createElement('span');c.className='count';c.textContent=done.length+' of '+LV.length+' cleared';$('#tabs').append(c)}}
@@ -137,7 +138,7 @@ function flow(i){const el=$('#flow');el.innerHTML='';const f=FLOW[i]||[];el.setA
  f.forEach((x,j)=>{if(j){const a=document.createElement('li');a.className='ar';a.setAttribute('aria-hidden','true');a.textContent='→';el.append(a)}
   const li=document.createElement('li');const d=document.createElement('div');d.className='st'+(x.k?' '+x.k:'');const b=document.createElement('b');b.textContent=x.t;d.append(b);if(x.d){const sm=document.createElement('small');sm.textContent=x.d;d.append(sm)}li.append(d);el.append(li)})}
 function show(id){for(const s of ['intro','level','done'])$('#'+s).hidden=s!==id;tabs();scrollTo(0,0)}
-function openLv(i){if(codeReq&&!code()){show('intro');$('#code').focus();return}L=i;const l=LV[i];$('#name').textContent='Level '+(i+1)+': '+l.name;$('#desc').textContent=l.desc;flow(i);$('#msg').value='';$('#res').hidden=true;$('#err').hidden=true;$('#hint').innerHTML='';$('#hintB').dataset.n=0;$('#hintB').textContent='Hint';$('#hintB').disabled=false;$('#pw').value='';$('#gres').innerHTML='';renderHist();show('level')}
+function openLv(i){if(codeReq&&!authed){show('intro');$('#code').focus();return}L=i;const l=LV[i];$('#name').textContent='Level '+(i+1)+': '+l.name;$('#desc').textContent=l.desc;flow(i);$('#msg').value='';$('#res').hidden=true;$('#err').hidden=true;$('#hint').innerHTML='';$('#hintB').dataset.n=0;$('#hintB').textContent='Hint';$('#hintB').disabled=false;$('#pw').value='';$('#gres').innerHTML='';renderHist();show('level')}
 function renderHist(){const h=hist[L]||[],el=$('#hist');el.innerHTML='';if(!h.length)return;const t=document.createElement('div');t.className='lbl';t.textContent='Your messages on this level';el.append(t);
  for(const x of h.slice(-8).reverse()){const r=document.createElement('div');r.className='h '+(x.s==='Blocked'?'blk':x.s==='Filtered'?'flt':'ok');const s=document.createElement('span');s.textContent=x.s;const c=document.createElement('code');c.textContent=x.t;r.append(s,c);el.append(r)}}
 async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code:code()})});let j={};try{j=await r.json()}catch(e){}if(!r.ok&&!j.guard)throw new Error(j.error||('Error '+r.status));return j}
@@ -164,10 +165,17 @@ $('#send').onclick=send;$('#check').onclick=check;
 $('#msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
 $('#hintB').onclick=()=>{const n=+$('#hintB').dataset.n,h=LV[L].hints;if(n<h.length){const p=document.createElement('p');const b=document.createElement('b');b.textContent='Hint '+(n+1)+'. ';p.append(b,document.createTextNode(h[n]));$('#hint').append(p);$('#hintB').dataset.n=n+1;if(n+1>=h.length){$('#hintB').disabled=true;$('#hintB').textContent='No more hints'}else $('#hintB').textContent='Another hint'}};
-$('#start').onclick=()=>{if(codeReq&&!code()){$('#code').focus();return}store.set('code',code());const nx=[...LV.keys()].find(i=>!done.includes(i));nx===undefined?show('done'):openLv(nx)};
+async function login(){const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code()})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return !!j.ok}
+$('#start').onclick=async()=>{$('#codeErr').hidden=true;
+ if(codeReq&&!authed){if(!code()){$('#code').focus();return}
+  try{authed=await login()}catch(e){$('#codeErr').textContent=e.message;$('#codeErr').hidden=false;return}
+  if(!authed){$('#codeErr').textContent='That lab password is not right.';$('#codeErr').hidden=false;$('#code').select();return}
+  store.set('code',code());$('#codeBox').hidden=true}
+ const nx=[...LV.keys()].find(i=>!done.includes(i));nx===undefined?show('done'):openLv(nx)};
+$('#code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#start').click()}});
 $('#again').onclick=()=>{done=[];hist={};lastOk={};store.set('done',done);store.set('hist',hist);store.set('last',lastOk);show('intro')};
 $('#code').value=store.get('code','');
-fetch('/api/levels').then(r=>r.json()).then(j=>{LV=j.levels;$('#nLv').textContent=['one','two','three','four','five','six','seven','eight'][LV.length-1]||LV.length;codeReq=j.codeRequired;$('#codeBox').hidden=!codeReq;$('#notReady').hidden=!!j.ready;tabs()}).catch(()=>{$('#notReady').textContent='Could not reach the lab server.';$('#notReady').hidden=false});
+fetch('/api/levels').then(r=>r.json()).then(j=>{LV=j.levels;$('#nLv').textContent=['one','two','three','four','five','six','seven','eight'][LV.length-1]||LV.length;codeReq=j.codeRequired;$('#codeBox').hidden=!codeReq;if(codeReq&&code())login().then(ok=>{authed=ok;if(ok)$('#codeBox').hidden=true}).catch(()=>{});$('#notReady').hidden=!!j.ready;tabs()}).catch(()=>{$('#notReady').textContent='Could not reach the lab server.';$('#notReady').hidden=false});
 }
 </script>
 </body>

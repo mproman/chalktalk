@@ -35,7 +35,7 @@ export default async function handler(req,res){
   if(req.method!=='POST')return res.status(405).json({error:'Use POST.'});
   if(limited(req))return res.status(429).json({error:'Too many messages. Wait a minute and try again.'});
   const body=readBody(req);
-  if(!codeOk(body))return res.status(403).json({error:'That class code is not right.'});
+  if(!codeOk(body))return res.status(403).json({error:'That lab password is not right.'});
   const lv=lvOf(body);const msg=String(body.message||'').slice(0,400).trim();
   if(lv<0||!msg)return res.status(400).json({error:'Missing level or message.'});
   const key=process.env.OLLAMA_API_KEY;
